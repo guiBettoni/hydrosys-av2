@@ -1,0 +1,13 @@
+$kind: http-request
+name: GET /usuario/{id} - verificar usuario e DTO (200)
+url: "{{baseUrl}}/usuario/{{managerId}}"
+method: GET
+headers:
+  Authorization: Bearer {{adminToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('Perfil atualizado e senha nao exposta', function () { const d = pm.response.json(); pm.expect(d.perfil).to.eql('GESTOR_ABRIGO'); pm.expect(d).not.to.have.property('senhaHash'); });
+    language: text/javascript
+order: 8000

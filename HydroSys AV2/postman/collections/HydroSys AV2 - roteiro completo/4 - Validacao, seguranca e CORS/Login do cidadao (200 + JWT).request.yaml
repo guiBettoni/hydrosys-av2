@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{citizenEmail}}",
+      "senha": "{{citizenPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const authorization = pm.response.headers.get('Authorization') || '';
+      pm.test('Resposta contem um JWT Bearer', function () { pm.expect(authorization).to.match(/^Bearer\s+\S+/); });
+      if (authorization.startsWith('Bearer ')) pm.collectionVariables.set('citizenToken', authorization.substring(7));
+    language: text/javascript
+order: 13000

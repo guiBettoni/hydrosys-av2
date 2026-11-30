@@ -1,0 +1,13 @@
+$kind: http-request
+name: GET /pontomonitorado/{id} - verificar ponto (200)
+url: "{{baseUrl}}/pontomonitorado/{{pointId}}"
+method: GET
+headers:
+  Authorization: Bearer {{adminToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('Status do ponto atualizado', function () { pm.expect(pm.response.json().statusAtual).to.eql('ATENCAO'); });
+    language: text/javascript
+order: 12000

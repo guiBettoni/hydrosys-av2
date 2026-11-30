@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HydroSys | Painel</title>
+</head>
+<body>
+  <p>Verificando sua sessão...</p>
+  <script>
+    const token = localStorage.getItem("hydrosysToken");
+    const user = localStorage.getItem("hydrosysUser");
+    window.location.replace(token && user ? "index.html#dashboard" : "index.html");
+  </script>
+</body>
+</html>

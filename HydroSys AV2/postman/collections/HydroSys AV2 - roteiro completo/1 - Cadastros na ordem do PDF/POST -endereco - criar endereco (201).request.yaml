@@ -1,0 +1,24 @@
+$kind: http-request
+name: POST /endereco - criar endereco (201)
+url: "{{baseUrl}}/endereco"
+method: POST
+headers:
+  Authorization: Bearer {{adminToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "bairro": "Centro",
+      "rua": "Avenida Principal, 100",
+      "latitude": -27.6,
+      "longitude": -48.6
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });
+      if (pm.response.code === 201) pm.collectionVariables.set('addressId', pm.response.json().id);
+    language: text/javascript
+order: 1000

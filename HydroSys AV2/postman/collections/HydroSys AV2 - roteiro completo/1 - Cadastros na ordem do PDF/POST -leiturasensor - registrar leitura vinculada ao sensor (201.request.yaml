@@ -1,0 +1,26 @@
+$kind: http-request
+name: POST /leiturasensor - registrar leitura vinculada ao sensor (201)
+url: "{{baseUrl}}/leiturasensor"
+method: POST
+headers:
+  Authorization: Bearer {{adminToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "valorDistanciaCm": 150.5,
+      "nivelAguaCm": 49.5,
+      "dataHora": "2026-11-19T09:00:00",
+      "valida": true,
+      "simulacao": false,
+      "sensorId": "{{sensorId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });
+      if (pm.response.code === 201) pm.collectionVariables.set('readingId', pm.response.json().id);
+    language: text/javascript
+order: 6000

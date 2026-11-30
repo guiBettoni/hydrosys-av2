@@ -1,0 +1,13 @@
+$kind: http-request
+name: GET /endereco/{id} - verificar endereco (200)
+url: "{{baseUrl}}/endereco/{{addressId}}"
+method: GET
+headers:
+  Authorization: Bearer {{adminToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('Bairro atualizado', function () { pm.expect(pm.response.json().bairro).to.eql('Centro Norte'); });
+    language: text/javascript
+order: 9000

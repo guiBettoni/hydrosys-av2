@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/sensor"
+method: POST
+headers:
+  Authorization: Bearer {{citizenToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "identificado": "SENSOR-NAO-AUTORIZADO",
+      "status": "ATIVO",
+      "intervaloColeta": 5
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 403', function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 16000

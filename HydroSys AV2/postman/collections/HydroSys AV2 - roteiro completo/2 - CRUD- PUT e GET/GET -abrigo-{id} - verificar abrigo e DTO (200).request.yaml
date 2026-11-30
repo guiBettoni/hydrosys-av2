@@ -1,0 +1,13 @@
+$kind: http-request
+name: GET /abrigo/{id} - verificar abrigo e DTO (200)
+url: "{{baseUrl}}/abrigo/{{shelterId}}"
+method: GET
+headers:
+  Authorization: Bearer {{ownerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('Ocupacao atualizada sem expor entidades', function () { const d = pm.response.json(); pm.expect(d.ocupacaoAtual).to.eql(50); pm.expect(d.enderecoId).to.eql(pm.collectionVariables.get('addressId')); pm.expect(d).not.to.have.property('endereco'); pm.expect(d).not.to.have.property('usuario'); });
+    language: text/javascript
+order: 11000

@@ -1,0 +1,27 @@
+$kind: http-request
+name: POST /pontomonitorado - criar ponto monitorado (201)
+url: "{{baseUrl}}/pontomonitorado"
+method: POST
+headers:
+  Authorization: Bearer {{adminToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nome": "Ponte do Rio AV2",
+      "bairro": "Centro",
+      "latitude": -27.6,
+      "longitude": -48.6,
+      "statusAtual": "NORMAL",
+      "enderecoId": "{{addressId}}",
+      "sensorId": "{{sensorId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });
+      if (pm.response.code === 201) pm.collectionVariables.set('pointId', pm.response.json().id);
+    language: text/javascript
+order: 5000

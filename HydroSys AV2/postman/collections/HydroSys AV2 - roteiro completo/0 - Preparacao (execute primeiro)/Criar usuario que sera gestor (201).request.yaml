@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/usuario"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nome": "Gestor HydroSys AV2",
+      "email": "{{managerEmail}}",
+      "senha": "{{managerPassword}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set('managerEmail', 'av2-gestor-' + pm.variables.replaceIn('{{$guid}}') + '@example.com');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      if (pm.response.code === 201) pm.collectionVariables.set('managerId', pm.response.json().id);
+      pm.test('Cadastro publico nao permite escolher perfil privilegiado', function () { pm.expect(pm.response.json().perfil).to.eql('CIDADAO'); });
+    language: text/javascript
+order: 5000

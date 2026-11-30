@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/abrigo/{{shelterBId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{managerAToken}}
+body:
+  type: json
+  content: |-
+    {
+      "bairro": "Tentativa de alteração"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Acesso cruzado retorna 403', function () { pm.response.to.have.status(403); });
+      pm.test('Resposta informa o motivo', function () { pm.expect(pm.response.json().error).to.include('Acesso negado: você não possui permissão para alterar este abrigo'); });
+    language: text/javascript
+order: 9000

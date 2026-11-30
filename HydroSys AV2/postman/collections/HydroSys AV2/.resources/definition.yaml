@@ -1,0 +1,19 @@
+$kind: collection
+description: Roteiro de apresentação da AV2. Configure as credenciais do administrador nas variáveis antes de executar.
+variables:
+  baseUrl: http://localhost:8080
+  adminEmail: operador@hydrosys.com
+  adminPassword: senha123
+  adminToken: ""
+  testEmail: ""
+  testPassword: ""
+  managerAEmail: ""
+  managerBEmail: ""
+  managerPassword: ""
+  managerAToken: ""
+  managerBToken: ""
+  addressId: ""
+  shelterBId: ""
+  testUserId: ""
+  managerAId: ""
+  managerBId: ""

@@ -1,0 +1,2140 @@
+{
+  "info": {
+    "_postman_id": "02ea92fc-66b8-43df-ae43-d09b81ff5b66",
+    "name": "HydroSys AV2 - roteiro completo",
+    "description": "Cobre os 35 criterios de endpoints do PDF (CRUD das 7 entidades e 7 associacoes) e inclui verificacoes extras de autenticacao, autorizacao, erros e CORS. Execute as pastas em ordem; os IDs e tokens sao compartilhados por variaveis da collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 - Preparacao (execute primeiro)",
+      "item": [
+        {
+          "name": "Login ADMIN (200 + JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const authorization = pm.response.headers.get('Authorization') || '';",
+                  "pm.test('Resposta contem um JWT Bearer', function () { pm.expect(authorization).to.match(/^Bearer\\s+\\S+/); });",
+                  "if (authorization.startsWith('Bearer ')) pm.collectionVariables.set('adminToken', authorization.substring(7));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"senha\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /usuario com token ADMIN (200 + lista DTO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Lista de usuarios nao expoe senhaHash', function () { const users = pm.response.json(); pm.expect(users).to.be.an('array'); users.forEach(function (user) { pm.expect(user).not.to.have.property('senhaHash'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario"
+          }
+        },
+        {
+          "name": "GET /abrigo com token ADMIN (200 + lista)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Resposta e uma lista', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo"
+          }
+        },
+        {
+          "name": "GET /abrigo sem token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/abrigo"
+          }
+        },
+        {
+          "name": "Criar usuario que sera gestor (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('managerEmail', 'av2-gestor-' + pm.variables.replaceIn('{{$guid}}') + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('managerId', pm.response.json().id);",
+                  "pm.test('Cadastro publico nao permite escolher perfil privilegiado', function () { pm.expect(pm.response.json().perfil).to.eql('CIDADAO'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Gestor HydroSys AV2\",\n  \"email\": \"{{managerEmail}}\",\n  \"senha\": \"{{managerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Promover usuario para GESTOR_ABRIGO (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{managerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfil\": \"GESTOR_ABRIGO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login do gestor responsavel (200 + JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const authorization = pm.response.headers.get('Authorization') || '';",
+                  "pm.test('Resposta contem um JWT Bearer', function () { pm.expect(authorization).to.match(/^Bearer\\s+\\S+/); });",
+                  "if (authorization.startsWith('Bearer ')) pm.collectionVariables.set('ownerToken', authorization.substring(7));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"senha\": \"{{managerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - Cadastros na ordem do PDF",
+      "item": [
+        {
+          "name": "POST /endereco - criar endereco (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('addressId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/endereco",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bairro\": \"Centro\",\n  \"rua\": \"Avenida Principal, 100\",\n  \"latitude\": -27.6,\n  \"longitude\": -48.6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /sensor - criar sensor (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('sensorIdentifier', 'SENSOR-' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('sensorId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/sensor",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificado\": \"{{sensorIdentifier}}\",\n  \"status\": \"ATIVO\",\n  \"intervaloColeta\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /abrigo - criar abrigo do gestor (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Abrigo vinculado ao endereco e gestor', function () { const d = pm.response.json(); pm.expect(d.enderecoId).to.eql(pm.collectionVariables.get('addressId')); pm.expect(d.usuarioId).to.eql(pm.collectionVariables.get('managerId')); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('shelterId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Abrigo Centro AV2\",\n  \"bairro\": \"Centro\",\n  \"capacidadeTotal\": 100,\n  \"ocupacaoAtual\": 0,\n  \"ativo\": true,\n  \"enderecoId\": \"{{addressId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /abrigo com token do gestor (200 + apenas seus abrigos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Gestor ve apenas os proprios abrigos', function () { const shelters = pm.response.json(); const managerId = pm.collectionVariables.get('managerId'); const shelterId = pm.collectionVariables.get('shelterId'); pm.expect(shelters).to.be.an('array'); shelters.forEach(function (shelter) { pm.expect(shelter.usuarioId).to.eql(managerId); }); pm.expect(shelters.map(function (shelter) { return shelter.id; })).to.include(shelterId); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo"
+          }
+        },
+        {
+          "name": "POST /pontomonitorado - criar ponto monitorado (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('pointId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/pontomonitorado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ponte do Rio AV2\",\n  \"bairro\": \"Centro\",\n  \"latitude\": -27.6,\n  \"longitude\": -48.6,\n  \"statusAtual\": \"NORMAL\",\n  \"enderecoId\": \"{{addressId}}\",\n  \"sensorId\": \"{{sensorId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /leiturasensor - registrar leitura vinculada ao sensor (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('readingId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/leiturasensor",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorDistanciaCm\": 150.5,\n  \"nivelAguaCm\": 49.5,\n  \"dataHora\": \"2026-11-19T09:00:00\",\n  \"valida\": true,\n  \"simulacao\": false,\n  \"sensorId\": \"{{sensorId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /alerta - criar alerta do ponto (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('alertId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/alerta",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ATIVO\",\n  \"origem\": \"SENSOR\",\n  \"dataInicio\": \"2026-11-19T09:00:00\",\n  \"ativo\": true,\n  \"pontoMonitoradoId\": \"{{pointId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - CRUD: PUT e GET",
+      "item": [
+        {
+          "name": "PUT /usuario/{id} - atualizar usuario (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{managerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfil\": \"GESTOR_ABRIGO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /endereco/{id} - atualizar endereco (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/endereco/{{addressId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bairro\": \"Centro Norte\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /sensor/{id} - atualizar sensor (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/sensor/{{sensorId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"intervaloColeta\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /abrigo/{id} - atualizar abrigo (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo/{{shelterId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ocupacaoAtual\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /pontomonitorado/{id} - atualizar ponto (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/pontomonitorado/{{pointId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statusAtual\": \"ATENCAO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /leiturasensor/{id} - atualizar leitura (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/leiturasensor/{{readingId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valida\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /alerta/{id} - encerrar alerta (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/alerta/{{alertId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ENCERRADO\",\n  \"dataEncerramento\": \"2026-11-19T09:30:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /usuario/{id} - verificar usuario e DTO (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Perfil atualizado e senha nao exposta', function () { const d = pm.response.json(); pm.expect(d.perfil).to.eql('GESTOR_ABRIGO'); pm.expect(d).not.to.have.property('senhaHash'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{managerId}}"
+          }
+        },
+        {
+          "name": "GET /endereco/{id} - verificar endereco (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Bairro atualizado', function () { pm.expect(pm.response.json().bairro).to.eql('Centro Norte'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/endereco/{{addressId}}"
+          }
+        },
+        {
+          "name": "GET /sensor/{id} - verificar sensor (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Intervalo atualizado', function () { pm.expect(pm.response.json().intervaloColeta).to.eql(10); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sensor/{{sensorId}}"
+          }
+        },
+        {
+          "name": "GET /abrigo/{id} - verificar abrigo e DTO (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Ocupacao atualizada sem expor entidades', function () { const d = pm.response.json(); pm.expect(d.ocupacaoAtual).to.eql(50); pm.expect(d.enderecoId).to.eql(pm.collectionVariables.get('addressId')); pm.expect(d).not.to.have.property('endereco'); pm.expect(d).not.to.have.property('usuario'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo/{{shelterId}}"
+          }
+        },
+        {
+          "name": "GET /pontomonitorado/{id} - verificar ponto (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Status do ponto atualizado', function () { pm.expect(pm.response.json().statusAtual).to.eql('ATENCAO'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pontomonitorado/{{pointId}}"
+          }
+        },
+        {
+          "name": "GET /leiturasensor/{id} - verificar leitura (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Leitura marcada como invalida', function () { pm.expect(pm.response.json().valida).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/leiturasensor/{{readingId}}"
+          }
+        },
+        {
+          "name": "GET /alerta/{id} - verificar alerta (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Alerta encerrado', function () { const d = pm.response.json(); pm.expect(d.status).to.eql('ENCERRADO'); pm.expect(d.dataEncerramento).to.include('2026-11-19T09:30'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/alerta/{{alertId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Relacionamentos do modelo ER",
+      "item": [
+        {
+          "name": "GET /usuario/{id}/abrigos - Usuario -> Abrigo (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Lista contem o abrigo criado', function () { const ids = pm.response.json().map(x => x.id); pm.expect(ids).to.include(pm.collectionVariables.get('shelterId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{managerId}}/abrigos"
+          }
+        },
+        {
+          "name": "GET /abrigo/{id}/endereco - Abrigo -> Endereco (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Retorna o endereco associado', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('addressId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo/{{shelterId}}/endereco"
+          }
+        },
+        {
+          "name": "GET /pontomonitorado/{id}/sensor - Ponto -> Sensor (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Retorna o sensor associado', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('sensorId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pontomonitorado/{{pointId}}/sensor"
+          }
+        },
+        {
+          "name": "GET /sensor/{id}/leituras - Sensor -> Leituras (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Lista contem a leitura criada', function () { const ids = pm.response.json().map(x => x.id); pm.expect(ids).to.include(pm.collectionVariables.get('readingId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sensor/{{sensorId}}/leituras"
+          }
+        },
+        {
+          "name": "GET /pontomonitorado/{id}/alertas - Ponto -> Alertas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Lista contem o alerta criado', function () { const ids = pm.response.json().map(x => x.id); pm.expect(ids).to.include(pm.collectionVariables.get('alertId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pontomonitorado/{{pointId}}/alertas"
+          }
+        },
+        {
+          "name": "GET /pontomonitorado/{id}/endereco - Ponto -> Endereco (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Retorna o endereco do ponto', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('addressId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pontomonitorado/{{pointId}}/endereco"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Validacao, seguranca e CORS",
+      "item": [
+        {
+          "name": "OPTIONS /abrigo - CORS localhost:5500",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('CORS libera a origem e Authorization', function () { pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('http://localhost:5500'); pm.expect((pm.response.headers.get('Access-Control-Allow-Headers') || '').toLowerCase()).to.include('authorization'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:5500"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "authorization,content-type"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo"
+          }
+        },
+        {
+          "name": "OPTIONS /abrigo - CORS http://127.0.0.1:5500",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('CORS libera http://127.0.0.1:5500', function () { pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('http://127.0.0.1:5500'); pm.expect((pm.response.headers.get('Access-Control-Allow-Methods') || '').toUpperCase()).to.include('PUT'); pm.expect((pm.response.headers.get('Access-Control-Allow-Headers') || '').toLowerCase()).to.include('authorization'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://127.0.0.1:5500"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "PUT"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "authorization,content-type"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo"
+          }
+        },
+        {
+          "name": "OPTIONS /abrigo - CORS http://localhost:3000",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('CORS libera http://localhost:3000', function () { pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('http://localhost:3000'); pm.expect((pm.response.headers.get('Access-Control-Allow-Methods') || '').toUpperCase()).to.include('PUT'); pm.expect((pm.response.headers.get('Access-Control-Allow-Headers') || '').toLowerCase()).to.include('authorization'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:3000"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "PUT"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "authorization,content-type"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo"
+          }
+        },
+        {
+          "name": "OPTIONS /abrigo - CORS http://localhost:8080",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('CORS libera http://localhost:8080', function () { pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('http://localhost:8080'); pm.expect((pm.response.headers.get('Access-Control-Allow-Methods') || '').toUpperCase()).to.include('PUT'); pm.expect((pm.response.headers.get('Access-Control-Allow-Headers') || '').toLowerCase()).to.include('authorization'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:8080"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "PUT"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "authorization,content-type"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo"
+          }
+        },
+        {
+          "name": "GET /abrigo com JWT invalido (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer token-invalido"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo"
+          }
+        },
+        {
+          "name": "POST /usuario com campos ausentes (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Detalhes apontam os campos obrigatorios', function () { const d = pm.response.json(); pm.expect(d.details).to.have.property('nome'); pm.expect(d.details).to.have.property('email'); pm.expect(d.details).to.have.property('senha'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /usuario com e-mail duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Conflito informa e-mail duplicado', function () { pm.expect(pm.response.json().error).to.include('e-mail'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Duplicado AV2\",\n  \"email\": \"{{managerEmail}}\",\n  \"senha\": \"{{managerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /sensor/{id} com UUID malformado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sensor/nao-e-uuid"
+          }
+        },
+        {
+          "name": "GET /sensor/{id} inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Erro possui mensagem padronizada', function () { pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sensor/00000000-0000-0000-0000-000000000001"
+          }
+        },
+        {
+          "name": "GET /erro - endpoint invalido (404 + JSON padronizado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Resposta padronizada contem timestamp, status, error, path e details', function () { const body = pm.response.json(); pm.expect(body.timestamp).to.be.a('string').and.not.empty; pm.expect(body.status).to.eql(404); pm.expect(body.error).to.be.a('string').and.not.empty; pm.expect(body.path).to.eql('/erro'); pm.expect(body.details).to.be.an('object'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/erro"
+          }
+        },
+        {
+          "name": "POST /login com senha incorreta (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"senha\": \"senha-incorreta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Criar cidadao para teste de autorizacao (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('citizenEmail', 'av2-cidadao-' + pm.variables.replaceIn('{{$guid}}') + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('citizenId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Cidadao AV2\",\n  \"email\": \"{{citizenEmail}}\",\n  \"senha\": \"{{citizenPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login do cidadao (200 + JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const authorization = pm.response.headers.get('Authorization') || '';",
+                  "pm.test('Resposta contem um JWT Bearer', function () { pm.expect(authorization).to.match(/^Bearer\\s+\\S+/); });",
+                  "if (authorization.startsWith('Bearer ')) pm.collectionVariables.set('citizenToken', authorization.substring(7));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{citizenEmail}}\",\n  \"senha\": \"{{citizenPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cidadao consulta o proprio perfil (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Resposta nao expoe senhaHash', function () { pm.expect(pm.response.json()).not.to.have.property('senhaHash'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{citizenToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{citizenId}}"
+          }
+        },
+        {
+          "name": "Cidadao tenta ler perfil de outro usuario (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{citizenToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{managerId}}"
+          }
+        },
+        {
+          "name": "Cidadao tenta criar sensor (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{citizenToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/sensor",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificado\": \"SENSOR-NAO-AUTORIZADO\",\n  \"status\": \"ATIVO\",\n  \"intervaloColeta\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Gestor tenta promover a si mesmo para ADMIN (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{managerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfil\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 - Acesso cruzado entre gestores",
+      "item": [
+        {
+          "name": "Criar segundo gestor (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('otherManagerEmail', 'av2-gestor-b-' + pm.variables.replaceIn('{{$guid}}') + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('otherManagerId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Gestor A\",\n  \"email\": \"{{otherManagerEmail}}\",\n  \"senha\": \"{{otherManagerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Promover segundo gestor (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{otherManagerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfil\": \"GESTOR_ABRIGO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login segundo gestor (200 + JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const authorization = pm.response.headers.get('Authorization') || '';",
+                  "pm.test('Resposta contem um JWT Bearer', function () { pm.expect(authorization).to.match(/^Bearer\\s+\\S+/); });",
+                  "if (authorization.startsWith('Bearer ')) pm.collectionVariables.set('otherManagerToken', authorization.substring(7));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{otherManagerEmail}}\",\n  \"senha\": \"{{otherManagerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Segundo gestor tenta alterar abrigo alheio (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Resposta explica a proibicao de acesso cruzado', function () { pm.expect(pm.response.json().error).to.include('Acesso negado'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherManagerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo/{{shelterId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bairro\": \"Alteracao indevida\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Segundo gestor tenta excluir abrigo alheio (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherManagerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo/{{shelterId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 - Exclusoes (execute por ultimo)",
+      "item": [
+        {
+          "name": "DELETE /alerta/{id} (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/alerta/{{alertId}}"
+          }
+        },
+        {
+          "name": "DELETE /leiturasensor/{id} (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/leiturasensor/{{readingId}}"
+          }
+        },
+        {
+          "name": "DELETE /pontomonitorado/{id} (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pontomonitorado/{{pointId}}"
+          }
+        },
+        {
+          "name": "DELETE /abrigo/{id} (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abrigo/{{shelterId}}"
+          }
+        },
+        {
+          "name": "DELETE /sensor/{id} (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sensor/{{sensorId}}"
+          }
+        },
+        {
+          "name": "DELETE /endereco/{id} (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/endereco/{{addressId}}"
+          }
+        },
+        {
+          "name": "DELETE /usuario/{id} - gestor responsavel (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{managerId}}"
+          }
+        },
+        {
+          "name": "DELETE /usuario/{id} - cidadao de teste (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{citizenId}}"
+          }
+        },
+        {
+          "name": "DELETE /usuario/{id} - segundo gestor (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuario/{{otherManagerId}}"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": "operador@hydrosys.com"
+    },
+    {
+      "key": "adminPassword",
+      "value": "senha123"
+    },
+    {
+      "key": "managerPassword",
+      "value": "Gestor123!"
+    },
+    {
+      "key": "citizenPassword",
+      "value": "Cidadao123!"
+    },
+    {
+      "key": "otherManagerPassword",
+      "value": "Gestor123!"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    },
+    {
+      "key": "citizenToken",
+      "value": ""
+    },
+    {
+      "key": "otherManagerToken",
+      "value": ""
+    },
+    {
+      "key": "managerEmail",
+      "value": ""
+    },
+    {
+      "key": "managerId",
+      "value": ""
+    },
+    {
+      "key": "sensorIdentifier",
+      "value": ""
+    },
+    {
+      "key": "addressId",
+      "value": ""
+    },
+    {
+      "key": "sensorId",
+      "value": ""
+    },
+    {
+      "key": "shelterId",
+      "value": ""
+    },
+    {
+      "key": "pointId",
+      "value": ""
+    },
+    {
+      "key": "readingId",
+      "value": ""
+    },
+    {
+      "key": "alertId",
+      "value": ""
+    },
+    {
+      "key": "citizenEmail",
+      "value": ""
+    },
+    {
+      "key": "citizenId",
+      "value": ""
+    },
+    {
+      "key": "otherManagerEmail",
+      "value": ""
+    },
+    {
+      "key": "otherManagerId",
+      "value": ""
+    }
+  ]
+}

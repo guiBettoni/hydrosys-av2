@@ -1,0 +1,25 @@
+$kind: http-request
+name: POST /alerta - criar alerta do ponto (201)
+url: "{{baseUrl}}/alerta"
+method: POST
+headers:
+  Authorization: Bearer {{adminToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "ATIVO",
+      "origem": "SENSOR",
+      "dataInicio": "2026-11-19T09:00:00",
+      "ativo": true,
+      "pontoMonitoradoId": "{{pointId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });
+      if (pm.response.code === 201) pm.collectionVariables.set('alertId', pm.response.json().id);
+    language: text/javascript
+order: 7000

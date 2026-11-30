@@ -1,0 +1,13 @@
+$kind: http-request
+name: GET /abrigo/{id}/endereco - Abrigo -> Endereco (200)
+url: "{{baseUrl}}/abrigo/{{shelterId}}/endereco"
+method: GET
+headers:
+  Authorization: Bearer {{ownerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('Retorna o endereco associado', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('addressId')); });
+    language: text/javascript
+order: 2000

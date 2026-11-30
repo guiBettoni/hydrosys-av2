@@ -1,0 +1,13 @@
+$kind: http-request
+name: GET /pontomonitorado/{id}/sensor - Ponto -> Sensor (200)
+url: "{{baseUrl}}/pontomonitorado/{{pointId}}/sensor"
+method: GET
+headers:
+  Authorization: Bearer {{adminToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('Retorna o sensor associado', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('sensorId')); });
+    language: text/javascript
+order: 3000

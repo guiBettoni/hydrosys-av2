@@ -1,0 +1,26 @@
+$kind: http-request
+name: POST /sensor - criar sensor (201)
+url: "{{baseUrl}}/sensor"
+method: POST
+headers:
+  Authorization: Bearer {{adminToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "identificado": "{{sensorIdentifier}}",
+      "status": "ATIVO",
+      "intervaloColeta": 5
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set('sensorIdentifier', 'SENSOR-' + pm.variables.replaceIn('{{$guid}}'));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      pm.test('Resposta contem o ID do recurso', function () { pm.expect(pm.response.json().id).to.be.a('string').and.not.empty; });
+      if (pm.response.code === 201) pm.collectionVariables.set('sensorId', pm.response.json().id);
+    language: text/javascript
+order: 2000

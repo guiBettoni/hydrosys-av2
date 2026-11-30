@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/usuario/{{citizenId}}"
+method: GET
+headers:
+  Authorization: Bearer {{citizenToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('Resposta nao expoe senhaHash', function () { pm.expect(pm.response.json()).not.to.have.property('senhaHash'); });
+    language: text/javascript
+order: 14000

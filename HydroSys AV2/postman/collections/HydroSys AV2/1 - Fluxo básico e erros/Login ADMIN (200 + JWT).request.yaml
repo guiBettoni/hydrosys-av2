@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{adminEmail}}",
+      "senha": "{{adminPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Login retorna 200', function () { pm.response.to.have.status(200); });
+      const authorization = pm.response.headers.get('Authorization');
+      pm.test('Resposta contém Bearer token', function () { pm.expect(authorization).to.match(/^Bearer\s+/); });
+      if (authorization && authorization.startsWith('Bearer ')) pm.collectionVariables.set('adminToken', authorization.substring(7));
+    language: text/javascript
+order: 1000

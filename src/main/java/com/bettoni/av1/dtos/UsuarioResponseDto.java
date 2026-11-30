@@ -1,6 +1,7 @@
 package com.bettoni.av1.dtos;
 
 import com.bettoni.av1.models.Usuario;
+import com.bettoni.av1.security.ProfileEnum;
 
 import java.util.UUID;
 
@@ -10,7 +11,10 @@ public record UsuarioResponseDto(UUID id, String nome, String email, String perf
                 usuario.getId(),
                 usuario.getNome(),
                 usuario.getEmail(),
-                usuario.getPerfil(),
+                usuario.getProfiles().stream()
+                        .findFirst()
+                        .map(ProfileEnum::getValor)
+                        .orElse(null),
                 usuario.isAtivo());
     }
 }

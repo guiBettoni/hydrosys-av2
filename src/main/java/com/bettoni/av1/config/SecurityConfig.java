@@ -1,7 +1,8 @@
 package com.bettoni.av1.config;
 
 import com.bettoni.av1.security.ApiSecurityErrorHandler;
-import com.bettoni.av1.security.JwtAuthenticationFilter;
+import com.bettoni.av1.security.filter.JWTAuthenticationFilter;
+import com.bettoni.av1.security.filter.JWTAuthorizationFilter;
 import com.bettoni.av1.security.UserDetailsServiceImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +25,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            JwtAuthenticationFilter jwtAuthenticationFilter,
+            JWTAuthenticationFilter jwtAuthenticationFilter,
+            JWTAuthorizationFilter jwtAuthorizationFilter,
             ApiSecurityErrorHandler apiSecurityErrorHandler,
             AuthenticationProvider authenticationProvider) throws Exception {
         return http
@@ -49,7 +51,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/endereco/**").hasAnyRole("ADMIN", "GESTOR_ABRIGO")
                         .requestMatchers("/endereco/**").hasRole("ADMIN")
                         .anyRequest().hasRole("ADMIN"))
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(jwtAuthorizationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(jwtAuthenticationFilter, JWTAuthorizationFilter.class)
                 .build();
     }
 

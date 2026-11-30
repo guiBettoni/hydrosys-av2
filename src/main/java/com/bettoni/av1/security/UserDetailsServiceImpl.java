@@ -19,10 +19,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Credenciais inválidas."));
-        try {
-            ProfileEnum.from(usuario.getPerfil());
-        } catch (IllegalArgumentException exception) {
-            throw new UsernameNotFoundException("Credenciais inválidas.", exception);
+        if (usuario.getProfiles() == null || usuario.getProfiles().isEmpty()) {
+            throw new UsernameNotFoundException("Credenciais inválidas.");
         }
         return new UsuarioPrincipal(usuario);
     }

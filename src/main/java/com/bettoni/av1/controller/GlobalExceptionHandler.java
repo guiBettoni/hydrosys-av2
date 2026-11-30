@@ -3,6 +3,7 @@ package com.bettoni.av1.controller;
 import com.bettoni.av1.dtos.ErrorResponse;
 import com.bettoni.av1.exception.AuthorizationException;
 import com.bettoni.av1.exception.ResourceNotFoundException;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.ConstraintViolation;
@@ -10,6 +11,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -19,7 +22,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,6 +31,7 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> validation(
@@ -61,9 +65,9 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.BAD_REQUEST, "Requisição inválida.", request, details);
     }
 
-    @ExceptionHandler(ResourceNotFoundException.class)
+    @ExceptionHandler({ResourceNotFoundException.class, EntityNotFoundException.class})
     public ResponseEntity<ErrorResponse> notFound(
-            ResourceNotFoundException exception,
+            RuntimeException exception,
             HttpServletRequest request) {
         return response(HttpStatus.NOT_FOUND, exception.getMessage(), request, Map.of());
     }
@@ -102,13 +106,21 @@ public class GlobalExceptionHandler {
         return response(resolvedStatus, message, request, Map.of());
     }
 
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> internalServerError(
+            Exception exception,
+            HttpServletRequest request) {
+        logger.error("Erro inesperado ao processar a requisição.", exception);
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno do servidor.", request, Map.of());
+    }
+
     private ResponseEntity<ErrorResponse> response(
             HttpStatus status,
             String message,
             HttpServletRequest request,
             Map<String, List<String>> details) {
         return ResponseEntity.status(status).body(new ErrorResponse(
-                Instant.now(), status.value(), message, request.getRequestURI(), details));
+                LocalDateTime.now(), status.value(), message, request.getRequestURI(), details));
     }
 
     private String conflictMessage(DataIntegrityViolationException exception) {

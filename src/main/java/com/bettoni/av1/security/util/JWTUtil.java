@@ -1,4 +1,4 @@
-package com.bettoni.av1.security;
+package com.bettoni.av1.security.util;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;

@@ -1,5 +1,7 @@
-package com.bettoni.av1.security;
+package com.bettoni.av1.security.filter;
 
+import com.bettoni.av1.security.UserDetailsServiceImpl;
+import com.bettoni.av1.security.util.JWTUtil;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -17,11 +19,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Component
-public class JwtAuthenticationFilter extends OncePerRequestFilter {
+public class JWTAuthorizationFilter extends OncePerRequestFilter {
     private final JWTUtil jwtUtil;
     private final UserDetailsServiceImpl userDetailsService;
 
-    public JwtAuthenticationFilter(JWTUtil jwtUtil, UserDetailsServiceImpl userDetailsService) {
+    public JWTAuthorizationFilter(JWTUtil jwtUtil, UserDetailsServiceImpl userDetailsService) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
     }

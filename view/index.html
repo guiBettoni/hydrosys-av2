@@ -5,73 +5,122 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HydroSys | Abrigos</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="styles.css" rel="stylesheet">
 </head>
-<body class="bg-light">
-  <main class="container py-5">
-    <header class="mb-4">
-      <h1 class="h2">HydroSys — gerenciamento de abrigos</h1>
-      <p class="text-secondary mb-0">Frontend de demonstração da integração com a API Spring Boot.</p>
+<body class="hydrosys-app">
+  <main class="container app-shell">
+    <header class="app-topbar mb-4">
+      <a class="brand-lockup" href="index.html" aria-label="HydroSys, início">
+        <span class="brand-mark" aria-hidden="true">H</span>
+        <span class="brand-copy">
+          <strong>HydroSys</strong>
+          <small>Monitoramento e acolhimento</small>
+        </span>
+      </a>
+      <div id="session-toolbar" class="session-toolbar d-none">
+        <div class="session-identity">
+          <span class="identity-indicator" aria-hidden="true"></span>
+          <span id="logged-user" class="session-user"></span>
+        </div>
+        <button id="logout" class="btn btn-outline-secondary btn-logout" type="button">Sair</button>
+      </div>
     </header>
 
     <div id="feedback" class="alert d-none" role="alert" aria-live="polite"></div>
 
-    <section id="login-panel" class="card shadow-sm mb-4" aria-labelledby="login-title">
-      <div class="card-body">
-        <h2 id="login-title" class="h5">Acessar HydroSys</h2>
-        <form id="login-form" class="row g-3">
-          <div class="col-md-5">
-            <label for="login-email" class="form-label">E-mail</label>
-            <input id="login-email" name="email" type="email" class="form-control" autocomplete="username" required>
-          </div>
-          <div class="col-md-5">
-            <label for="login-password" class="form-label">Senha</label>
-            <input id="login-password" name="senha" type="password" class="form-control" autocomplete="current-password" required>
-          </div>
-          <div class="col-md-2 d-flex align-items-end">
-            <button class="btn btn-primary w-100" type="submit">Entrar</button>
-          </div>
-        </form>
-        <p id="register-prompt" class="mt-3 mb-0">
-          Ainda não tem cadastro?
-          <button id="show-register" class="btn btn-link p-0 align-baseline" type="button">Criar conta</button>
-        </p>
-        <form id="register-form" class="row g-3 d-none">
-          <div class="col-md-4">
-            <label for="register-name" class="form-label">Nome</label>
-            <input id="register-name" name="nome" class="form-control" maxlength="100" autocomplete="name" required>
-          </div>
-          <div class="col-md-4">
-            <label for="register-email" class="form-label">E-mail</label>
-            <input id="register-email" name="email" type="email" class="form-control" maxlength="100" autocomplete="email" required>
-          </div>
-          <div class="col-md-4">
-            <label for="register-password" class="form-label">Senha (mínimo 8 caracteres)</label>
-            <input id="register-password" name="senha" type="password" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" required>
-          </div>
-          <div class="col-md-4">
-            <label for="register-password-confirm" class="form-label">Confirmar senha</label>
-            <input id="register-password-confirm" name="confirmarSenha" type="password" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" required>
-          </div>
-          <div class="col-12 d-flex gap-2">
-            <button class="btn btn-primary" type="submit">Cadastrar e entrar</button>
-            <button id="cancel-register" class="btn btn-outline-secondary" type="button">Voltar ao login</button>
-          </div>
-        </form>
-        <p id="logged-user" class="mb-0 d-none"></p>
+    <section id="login-panel" class="auth-layout mb-4" aria-labelledby="login-title">
+      <aside class="auth-visual">
+        <div class="auth-visual-content">
+          <span class="auth-badge"><span aria-hidden="true"></span> Plataforma de resposta hidrológica</span>
+          <p class="auth-kicker">INFORMAÇÃO QUE PROTEGE</p>
+          <h1>Uma resposta mais organizada começa por aqui.</h1>
+          <p class="auth-lead">Acompanhe abrigos e apoie decisões importantes para a segurança da comunidade.</p>
+          <ul class="auth-highlights">
+            <li><span>01</span> Gestão centralizada de abrigos</li>
+            <li><span>02</span> Acesso conforme o perfil de usuário</li>
+            <li><span>03</span> Integração segura com a API</li>
+          </ul>
+        </div>
+        <p class="auth-visual-footer">HydroSys <span aria-hidden="true">•</span> Monitoramento de alagamentos</p>
+      </aside>
+
+      <div class="auth-content">
+        <div class="auth-form-wrap">
+          <p class="section-eyebrow">ÁREA SEGURA</p>
+          <h2 id="login-title">Entre na sua conta</h2>
+          <p class="auth-description">Use seu e-mail e sua senha para acessar o painel.</p>
+          <form id="login-form" class="auth-form row g-3">
+            <div class="col-12">
+              <label for="login-email" class="form-label">E-mail</label>
+              <input id="login-email" name="email" type="email" class="form-control" autocomplete="username" placeholder="voce@exemplo.com" required>
+            </div>
+            <div class="col-12">
+              <label for="login-password" class="form-label">Senha</label>
+              <input id="login-password" name="senha" type="password" class="form-control" autocomplete="current-password" placeholder="Digite sua senha" required>
+            </div>
+            <div class="col-12">
+              <button class="btn btn-primary w-100" type="submit">Entrar no HydroSys</button>
+            </div>
+          </form>
+          <p id="register-prompt" class="auth-switch">
+            Ainda não tem cadastro?
+            <button id="show-register" class="btn btn-link p-0" type="button">Criar uma conta</button>
+          </p>
+          <form id="register-form" class="auth-form row g-3 d-none">
+            <div class="col-12">
+              <label for="register-name" class="form-label">Nome completo</label>
+              <input id="register-name" name="nome" class="form-control" maxlength="100" autocomplete="name" placeholder="Como podemos chamar você?" required>
+            </div>
+            <div class="col-12">
+              <label for="register-email" class="form-label">E-mail</label>
+              <input id="register-email" name="email" type="email" class="form-control" maxlength="100" autocomplete="email" placeholder="voce@exemplo.com" required>
+            </div>
+            <div class="col-12">
+              <label for="register-password" class="form-label">Senha</label>
+              <input id="register-password" name="senha" type="password" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="password-hint" placeholder="Crie uma senha segura" required>
+              <small id="password-hint" class="form-hint">Use no mínimo 8 caracteres.</small>
+            </div>
+            <div class="col-12">
+              <label for="register-password-confirm" class="form-label">Confirmar senha</label>
+              <input id="register-password-confirm" name="confirmarSenha" type="password" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Digite a senha novamente" required>
+            </div>
+            <div class="col-12 d-grid gap-2">
+              <button class="btn btn-primary" type="submit">Cadastrar e entrar</button>
+              <button id="cancel-register" class="btn btn-outline-secondary" type="button">Voltar ao login</button>
+            </div>
+          </form>
+          <p class="auth-security-note"><span aria-hidden="true">●</span> Acesso protegido com autenticação segura.</p>
+        </div>
       </div>
     </section>
 
-    <section id="password-section" class="card shadow-sm mb-4 d-none" aria-labelledby="password-title">
+    <section id="workspace-heading" class="workspace-heading d-none" aria-labelledby="workspace-title">
+      <div>
+        <p class="section-eyebrow">PAINEL DE OPERAÇÕES</p>
+        <h1 id="workspace-title">Central de abrigos</h1>
+        <p>Consulte a estrutura disponível e mantenha os dados de acolhimento atualizados.</p>
+      </div>
+      <div class="workspace-status"><span aria-hidden="true"></span> Sessão ativa</div>
+    </section>
+
+    <section id="password-section" class="card panel-card mb-4 d-none" aria-labelledby="password-title">
       <div class="card-body">
-        <h2 id="password-title" class="h5">Alterar senha</h2>
+        <div class="section-heading">
+          <div>
+            <p class="section-eyebrow">SEGURANÇA DA CONTA</p>
+            <h2 id="password-title">Alterar senha</h2>
+            <p>Escolha uma senha segura para proteger seu acesso.</p>
+          </div>
+        </div>
         <form id="password-form" class="row g-3">
           <div class="col-md-4">
             <label for="current-password" class="form-label">Senha atual</label>
             <input id="current-password" name="senhaAtual" type="password" class="form-control" autocomplete="current-password" required>
           </div>
           <div class="col-md-4">
-            <label for="new-password" class="form-label">Nova senha (mínimo 8 caracteres)</label>
-            <input id="new-password" name="senha" type="password" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" required>
+            <label for="new-password" class="form-label">Nova senha</label>
+            <input id="new-password" name="senha" type="password" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="new-password-hint" required>
+            <small id="new-password-hint" class="form-hint">Mínimo de 8 caracteres.</small>
           </div>
           <div class="col-md-4">
             <label for="new-password-confirm" class="form-label">Confirmar nova senha</label>
@@ -84,94 +133,113 @@
       </div>
     </section>
 
-    <section id="address-section" class="card shadow-sm mb-4 d-none" aria-labelledby="address-title">
-      <div class="card-body">
-        <h2 id="address-title" class="h5">Cadastrar endereço</h2>
-        <p class="small text-secondary">O abrigo precisa estar associado a um endereço.</p>
-        <form id="address-form" class="row g-3">
-          <div class="col-md-3">
-            <label for="address-neighborhood" class="form-label">Bairro</label>
-            <input id="address-neighborhood" name="bairro" class="form-control" maxlength="100" required>
-          </div>
-          <div class="col-md-3">
-            <label for="address-street" class="form-label">Rua</label>
-            <input id="address-street" name="rua" class="form-control" maxlength="255" required>
-          </div>
-          <div class="col-md-2">
-            <label for="address-latitude" class="form-label">Latitude</label>
-            <input id="address-latitude" name="latitude" type="number" step="any" min="-90" max="90" class="form-control" required>
-          </div>
-          <div class="col-md-2">
-            <label for="address-longitude" class="form-label">Longitude</label>
-            <input id="address-longitude" name="longitude" type="number" step="any" min="-180" max="180" class="form-control" required>
-          </div>
-          <div class="col-md-2 d-flex align-items-end">
-            <button class="btn btn-outline-primary w-100" type="submit">Salvar endereço</button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <section id="shelter-form-section" class="card shadow-sm mb-4 d-none" aria-labelledby="shelter-title">
-      <div class="card-body">
-        <h2 id="shelter-title" class="h5">Dados do abrigo</h2>
-        <form id="shelter-form" class="row g-3">
-          <input id="shelter-id" type="hidden">
-          <div class="col-md-4">
-            <label for="shelter-name" class="form-label">Nome</label>
-            <input id="shelter-name" name="nome" class="form-control" maxlength="100" required>
-          </div>
-          <div class="col-md-3">
-            <label for="shelter-neighborhood" class="form-label">Bairro</label>
-            <input id="shelter-neighborhood" name="bairro" class="form-control" maxlength="100" required>
-          </div>
-          <div class="col-md-2">
-            <label for="shelter-capacity" class="form-label">Capacidade total</label>
-            <input id="shelter-capacity" name="capacidadeTotal" type="number" min="1" class="form-control" required>
-          </div>
-          <div class="col-md-2">
-            <label for="shelter-occupancy" class="form-label">Ocupação atual</label>
-            <input id="shelter-occupancy" name="ocupacaoAtual" type="number" min="0" value="0" class="form-control" required>
-          </div>
-          <div class="col-md-4">
-            <label for="shelter-address" class="form-label">Endereço</label>
-            <select id="shelter-address" name="enderecoId" class="form-select" required>
-              <option value="">Selecione um endereço</option>
-            </select>
-          </div>
-          <div class="col-md-2 d-flex align-items-end">
-            <div class="form-check mb-2">
-              <input id="shelter-active" name="ativo" type="checkbox" class="form-check-input" checked>
-              <label for="shelter-active" class="form-check-label">Ativo</label>
+    <div class="management-grid">
+      <section id="address-section" class="card panel-card d-none" aria-labelledby="address-title">
+        <div class="card-body">
+          <div class="section-heading">
+            <div>
+              <p class="section-eyebrow">LOCALIZAÇÃO</p>
+              <h2 id="address-title">Cadastrar endereço</h2>
+              <p>Cadastre o endereço antes de associá-lo a um abrigo.</p>
             </div>
           </div>
-          <div class="col-md-6 d-flex align-items-end gap-2">
-            <button id="save-shelter" class="btn btn-primary" type="submit">Cadastrar abrigo</button>
-            <button id="cancel-edit" class="btn btn-outline-secondary d-none" type="button">Cancelar edição</button>
-            <button id="refresh" class="btn btn-outline-primary ms-auto" type="button">Atualizar lista</button>
-          </div>
-        </form>
-      </div>
-    </section>
+          <form id="address-form" class="row g-3">
+            <div class="col-md-6">
+              <label for="address-neighborhood" class="form-label">Bairro</label>
+              <input id="address-neighborhood" name="bairro" class="form-control" maxlength="100" required>
+            </div>
+            <div class="col-md-6">
+              <label for="address-street" class="form-label">Rua</label>
+              <input id="address-street" name="rua" class="form-control" maxlength="255" required>
+            </div>
+            <div class="col-md-6">
+              <label for="address-latitude" class="form-label">Latitude</label>
+              <input id="address-latitude" name="latitude" type="number" step="any" min="-90" max="90" class="form-control" inputmode="decimal" required>
+            </div>
+            <div class="col-md-6">
+              <label for="address-longitude" class="form-label">Longitude</label>
+              <input id="address-longitude" name="longitude" type="number" step="any" min="-180" max="180" class="form-control" inputmode="decimal" required>
+            </div>
+            <div class="col-12">
+              <button class="btn btn-outline-primary" type="submit">Salvar endereço</button>
+            </div>
+          </form>
+        </div>
+      </section>
 
-    <section id="shelter-list-section" class="card shadow-sm d-none" aria-labelledby="list-title">
+      <section id="shelter-form-section" class="card panel-card d-none" aria-labelledby="shelter-title">
+        <div class="card-body">
+          <div class="section-heading">
+            <div>
+              <p class="section-eyebrow">CADASTRO</p>
+              <h2 id="shelter-title">Dados do abrigo</h2>
+              <p>Informe a capacidade, a ocupação e o endereço associado.</p>
+            </div>
+          </div>
+          <form id="shelter-form" class="row g-3">
+            <input id="shelter-id" type="hidden">
+            <div class="col-md-6">
+              <label for="shelter-name" class="form-label">Nome do abrigo</label>
+              <input id="shelter-name" name="nome" class="form-control" maxlength="100" required>
+            </div>
+            <div class="col-md-6">
+              <label for="shelter-neighborhood" class="form-label">Bairro</label>
+              <input id="shelter-neighborhood" name="bairro" class="form-control" maxlength="100" required>
+            </div>
+            <div class="col-md-6">
+              <label for="shelter-capacity" class="form-label">Capacidade total</label>
+              <input id="shelter-capacity" name="capacidadeTotal" type="number" min="1" class="form-control" inputmode="numeric" required>
+            </div>
+            <div class="col-md-6">
+              <label for="shelter-occupancy" class="form-label">Ocupação atual</label>
+              <input id="shelter-occupancy" name="ocupacaoAtual" type="number" min="0" value="0" class="form-control" inputmode="numeric" required>
+            </div>
+            <div class="col-md-8">
+              <label for="shelter-address" class="form-label">Endereço</label>
+              <select id="shelter-address" name="enderecoId" class="form-select" required>
+                <option value="">Selecione um endereço</option>
+              </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+              <div class="form-check mb-2">
+                <input id="shelter-active" name="ativo" type="checkbox" class="form-check-input" checked>
+                <label for="shelter-active" class="form-check-label">Abrigo ativo</label>
+              </div>
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-2">
+              <button id="save-shelter" class="btn btn-primary" type="submit">Cadastrar abrigo</button>
+              <button id="cancel-edit" class="btn btn-outline-secondary d-none" type="button">Cancelar edição</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <section id="shelter-list-section" class="card panel-card d-none" aria-labelledby="list-title">
       <div class="card-body">
-        <h2 id="list-title" class="h5">Abrigos cadastrados</h2>
-        <button id="logout" class="btn btn-sm btn-outline-secondary mb-3" type="button">Sair</button>
+        <div class="list-heading">
+          <div>
+            <p class="section-eyebrow">VISÃO GERAL</p>
+            <h2 id="list-title">Abrigos cadastrados</h2>
+            <p>Consulte a capacidade e a situação de cada unidade.</p>
+          </div>
+          <button id="refresh" class="btn btn-outline-primary" type="button">Atualizar lista</button>
+        </div>
         <div class="table-responsive">
-          <table class="table table-striped align-middle mb-0">
+          <table class="table align-middle">
+            <caption class="visually-hidden">Lista de abrigos cadastrados, com ocupação e status</caption>
             <thead>
               <tr>
-                <th>Nome</th>
-                <th>Bairro</th>
-                <th>Ocupação / capacidade</th>
-                <th>Status</th>
-                <th>Endereço</th>
-                <th>Ações</th>
+                <th scope="col">Nome</th>
+                <th scope="col">Bairro</th>
+                <th scope="col">Ocupação / capacidade</th>
+                <th scope="col">Status</th>
+                <th scope="col">Endereço</th>
+                <th scope="col">Ações</th>
               </tr>
             </thead>
             <tbody id="shelter-list">
-              <tr><td colspan="6" class="text-secondary">Carregando...</td></tr>
+              <tr><td colspan="6" class="empty-state">Carregando abrigos...</td></tr>
             </tbody>
           </table>
         </div>

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @Component
@@ -46,6 +46,6 @@ public class ApiSecurityErrorHandler implements AuthenticationEntryPoint, Access
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         String message = status == HttpStatus.FORBIDDEN ? "Acesso negado." : "Autenticação necessária.";
         objectMapper.writeValue(response.getOutputStream(),
-                new ErrorResponse(Instant.now(), status.value(), message, request.getRequestURI(), Map.of()));
+                new ErrorResponse(LocalDateTime.now(), status.value(), message, request.getRequestURI(), Map.of()));
     }
 }

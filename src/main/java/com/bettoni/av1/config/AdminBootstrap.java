@@ -2,11 +2,14 @@ package com.bettoni.av1.config;
 
 import com.bettoni.av1.models.Usuario;
 import com.bettoni.av1.repository.UsuarioRepository;
+import com.bettoni.av1.security.ProfileEnum;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Set;
 
 @Configuration
 public class AdminBootstrap {
@@ -31,7 +34,7 @@ public class AdminBootstrap {
             admin.setNome("Administrador HydroSys");
             admin.setEmail(email);
             admin.setSenhaHash(passwordEncoder.encode(password));
-            admin.setPerfil("ADMIN");
+            admin.setProfiles(Set.of(ProfileEnum.ROLE_ADMIN));
             admin.setAtivo(true);
             usuarioRepository.save(admin);
         };

@@ -1,5 +1,6 @@
 package com.bettoni.av1.models;
 
+import com.bettoni.av1.security.ProfileEnum;
 import jakarta.persistence.*;
 import java.io.Serializable;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -11,6 +12,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -40,8 +43,12 @@ public class Usuario implements Serializable {
     @Column(name = "senhaHash", length = 255, nullable = false)
     private String senhaHash;
 
-    @Column(name = "perfil", length = 20, nullable = false)
-    private String perfil;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_profiles", joinColumns = @JoinColumn(name = "user_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "profile")
+    @Builder.Default
+    private Set<ProfileEnum> profiles = new HashSet<>();
 
     @Column(name = "ativo", nullable = false)
     @Builder.Default

@@ -13,23 +13,27 @@ import tools.jackson.databind.ObjectMapper;
 import com.bettoni.av1.models.Usuario;
 import com.bettoni.av1.repository.UsuarioRepository;
 import com.bettoni.av1.repository.AbrigoRepository;
+import com.bettoni.av1.projection.AbrigoSummary;
 import com.bettoni.av1.repository.AlertaRepository;
 import com.bettoni.av1.repository.EnderecoRepository;
 import com.bettoni.av1.repository.LeituraSensorRepository;
 import com.bettoni.av1.repository.PontoMonitoradoRepository;
 import com.bettoni.av1.repository.SensorRepository;
-import com.bettoni.av1.security.JWTUtil;
+import com.bettoni.av1.security.ProfileEnum;
+import com.bettoni.av1.security.util.JWTUtil;
 import com.bettoni.av1.security.UsuarioPrincipal;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,7 +63,7 @@ class EndpointsIntegrationTests {
         adminEmail = UUID.randomUUID() + "@hydrosys.test";
         admin.setEmail(adminEmail);
         admin.setSenhaHash(passwordEncoder.encode("Admin123!"));
-        admin.setPerfil("ADMIN");
+        admin.setProfiles(Set.of(ProfileEnum.ROLE_ADMIN));
         admin = usuarioRepository.save(admin);
         adminId = admin.getId();
         adminToken = jwtUtil.generateToken(new UsuarioPrincipal(admin));
@@ -135,13 +139,20 @@ class EndpointsIntegrationTests {
         assertEquals(200, response.statusCode(), response.body());
         String authorization = response.headers().firstValue("Authorization").orElseThrow();
         assertTrue(authorization.startsWith("Bearer "));
+        JsonNode loginBody = mapper.readTree(response.body());
+        assertTrue(loginBody.hasNonNull("id"));
+        assertTrue(loginBody.hasNonNull("nome"));
+        assertEquals(email, loginBody.get("email").asText());
+        assertTrue(loginBody.hasNonNull("perfil"));
         return authorization.substring(7);
     }
 
     private void assertErrorResponse(JsonNode body, int status, String path) {
         assertTrue(body.hasNonNull("timestamp"));
+        assertDoesNotThrow(() -> LocalDateTime.parse(body.get("timestamp").asText()));
         assertEquals(status, body.get("status").asInt());
-        assertTrue(body.hasNonNull("error"));
+        assertTrue(body.hasNonNull("message"));
+        assertFalse(body.has("error"));
         assertEquals(path, body.get("path").asText());
         assertTrue(body.has("details"));
     }
@@ -206,10 +217,12 @@ class EndpointsIntegrationTests {
         String userId = create("usuario", Map.of(
                 "nome", "Cidadão", "email", email, "senha", "Teste123!", "perfil", "ROLE_ADMIN"));
         Usuario saved = usuarioRepository.findById(UUID.fromString(userId)).orElseThrow();
-        assertEquals("CIDADAO", saved.getPerfil());
+        assertEquals(Set.of(ProfileEnum.ROLE_CIDADAO), saved.getProfiles());
         assertNotEquals("Teste123!", saved.getSenhaHash());
         assertTrue(passwordEncoder.matches("Teste123!", saved.getSenhaHash()));
-        assertNull(request("GET", "/usuario/" + userId, null, 200).get("senhaHash"));
+        JsonNode userResponse = request("GET", "/usuario/" + userId, null, 200);
+        assertNull(userResponse.get("senhaHash"));
+        assertEquals("CIDADAO", userResponse.get("perfil").asText());
 
         String token = login(email, "Teste123!");
         assertEquals(userId, requestAs("GET", "/usuario/" + userId, null, 200, token).get("id").asText());
@@ -223,14 +236,28 @@ class EndpointsIntegrationTests {
         String userId = create("usuario", Map.of(
                 "nome", "Cidadão", "email", email, "senha", "Senha123!"));
         String token = login(email, "Senha123!");
+        String originalPasswordHash = usuarioRepository.findById(UUID.fromString(userId))
+                .orElseThrow().getSenhaHash();
 
         requestAs("PUT", "/usuario/" + userId, Map.of(
                 "senhaAtual", "senha-incorreta", "senha", "NovaSenha123!"), 403, token);
         requestAs("PUT", "/usuario/" + userId, Map.of(
+                "senhaAtual", "Senha123!", "senha", "Senha123!"), 204, token);
+        assertEquals(originalPasswordHash, usuarioRepository.findById(UUID.fromString(userId))
+                .orElseThrow().getSenhaHash());
+        requestAs("PUT", "/usuario/" + userId, Map.of(
                 "senhaAtual", "Senha123!", "senha", "NovaSenha123!"), 204, token);
+        assertNotEquals(originalPasswordHash, usuarioRepository.findById(UUID.fromString(userId))
+                .orElseThrow().getSenhaHash());
+        assertTrue(passwordEncoder.matches("NovaSenha123!", usuarioRepository.findById(UUID.fromString(userId))
+                .orElseThrow().getSenhaHash()));
 
-        assertEquals(401, send("POST", "/login", Map.of(
-                "email", email, "senha", "Senha123!"), null).statusCode());
+        var invalidLogin = send("POST", "/login", Map.of(
+                "email", email, "senha", "Senha123!"), null);
+        assertEquals(401, invalidLogin.statusCode());
+        JsonNode invalidLoginError = mapper.readTree(invalidLogin.body());
+        assertErrorResponse(invalidLoginError, 401, "/login");
+        assertTrue(invalidLoginError.get("message").asText().contains("Credenciais"));
         var newLogin = send("POST", "/login", Map.of(
                 "email", email, "senha", "NovaSenha123!"), null);
         assertEquals(200, newLogin.statusCode(), newLogin.body());
@@ -248,18 +275,18 @@ class EndpointsIntegrationTests {
         String missingPath = "/sensor/" + UUID.randomUUID();
         JsonNode missing = request("GET", missingPath, null, 404);
         assertErrorResponse(missing, 404, missingPath);
-        assertEquals("Sensor não encontrado", missing.get("error").asText());
+        assertEquals("Sensor não encontrado", missing.get("message").asText());
 
         JsonNode missingEndpoint = request("GET", "/erro", null, 404);
         assertErrorResponse(missingEndpoint, 404, "/erro");
-        assertEquals("Endpoint não encontrado.", missingEndpoint.get("error").asText());
+        assertEquals("Endpoint não encontrado.", missingEndpoint.get("message").asText());
 
         String email = UUID.randomUUID() + "@example.com";
         create("usuario", Map.of("nome", "Duplicado", "email", email, "senha", "Teste123!"));
         JsonNode conflict = requestWithoutAuth("POST", "/usuario", Map.of(
                 "nome", "Outro", "email", email, "senha", "Teste123!"), 409);
         assertErrorResponse(conflict, 409, "/usuario");
-        assertTrue(conflict.get("error").asText().contains("e-mail"));
+        assertTrue(conflict.get("message").asText().contains("e-mail"));
     }
 
     @Test
@@ -412,9 +439,22 @@ class EndpointsIntegrationTests {
                 Map.of("bairro", "Alteração indevida"), 403, managerAToken);
         assertEquals(
                 "Acesso negado: você não possui permissão para alterar este abrigo.",
-                forbidden.get("error").asText());
+                forbidden.get("message").asText());
         requestAs("DELETE", "/abrigo/" + shelterId, null, 403, managerAToken);
         assertEquals(shelterId, request("GET", "/abrigo/" + shelterId, null, 200).get("id").asText());
+    }
+
+    @Test
+    void abrigoRepositoryReturnsTheLightweightProjection() throws Exception {
+        var ids = fixture();
+
+        AbrigoSummary summary = abrigoRepository.findAllProjectedBy().stream()
+                .filter(abrigo -> abrigo.getId().toString().equals(ids.get("abrigo")))
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(UUID.fromString(ids.get("abrigo")), summary.getId());
+        assertEquals("Abrigo", summary.getNome());
     }
 
     @Test
@@ -468,13 +508,13 @@ class EndpointsIntegrationTests {
         var sensor = request("GET", "/sensor/" + ids.get("sensor"), null, 200);
         JsonNode duplicateSensor = request("POST", "/sensor",
                 Map.of("identificado", sensor.get("identificado").asText()), 409);
-        assertTrue(duplicateSensor.get("error").asText().contains("identificador"));
+        assertTrue(duplicateSensor.get("message").asText().contains("identificador"));
         var usuario = request("GET", "/usuario/" + ids.get("usuario"), null, 200);
         request("POST", "/usuario", Map.of("nome", "Outro", "email", usuario.get("email").asText(), "senhaHash", "Teste123!", "perfil", "ADMIN"), 409);
         JsonNode duplicateAddress = request("POST", "/abrigo", Map.of(
                 "nome", "Outro", "bairro", "Centro", "capacidadeTotal", 10,
                 "enderecoId", ids.get("endereco")), 409);
-        assertTrue(duplicateAddress.get("error").asText().contains("endereço"));
+        assertTrue(duplicateAddress.get("message").asText().contains("endereço"));
         request("POST", "/leiturasensor", Map.of("valorDistanciaCm", 1, "nivelAguaCm", 1, "sensorId", UUID.randomUUID()), 404);
         request("GET", "/sensor/nao-e-uuid", null, 400);
         request("GET", "/sensor/" + UUID.randomUUID(), null, 404);

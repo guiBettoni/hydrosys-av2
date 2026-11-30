@@ -1,13 +1,13 @@
 package com.bettoni.av1.dtos;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 public record ErrorResponse(
-        Instant timestamp,
+        LocalDateTime timestamp,
         int status,
-        String error,
+        String message,
         String path,
         Map<String, List<String>> details) {
 }

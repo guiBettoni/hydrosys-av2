@@ -1302,7 +1302,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Conflito informa e-mail duplicado', function () { pm.expect(pm.response.json().error).to.include('e-mail'); });"
+                  "pm.test('Conflito informa e-mail duplicado', function () { pm.expect(pm.response.json().message).to.include('e-mail'); });"
                 ]
               }
             }
@@ -1360,7 +1360,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
-                  "pm.test('Erro possui mensagem padronizada', function () { pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                  "pm.test('Erro possui mensagem padronizada', function () { pm.expect(pm.response.json().message).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
@@ -1385,7 +1385,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
-                  "pm.test('Resposta padronizada contem timestamp, status, error, path e details', function () { const body = pm.response.json(); pm.expect(body.timestamp).to.be.a('string').and.not.empty; pm.expect(body.status).to.eql(404); pm.expect(body.error).to.be.a('string').and.not.empty; pm.expect(body.path).to.eql('/erro'); pm.expect(body.details).to.be.an('object'); });"
+                  "pm.test('Resposta padronizada contem timestamp, status, message, path e details', function () { const body = pm.response.json(); pm.expect(body.timestamp).to.be.a('string').and.not.empty; pm.expect(body.status).to.eql(404); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.eql('/erro'); pm.expect(body.details).to.be.an('object'); });"
                 ]
               }
             }
@@ -1766,7 +1766,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
-                  "pm.test('Resposta explica a proibicao de acesso cruzado', function () { pm.expect(pm.response.json().error).to.include('Acesso negado'); });"
+                  "pm.test('Resposta explica a proibicao de acesso cruzado', function () { pm.expect(pm.response.json().message).to.include('Acesso negado'); });"
                 ]
               }
             }

@@ -7,6 +7,8 @@ const addressSelect = document.querySelector("#shelter-address");
 const cancelEditButton = document.querySelector("#cancel-edit");
 const saveShelterButton = document.querySelector("#save-shelter");
 const loginForm = document.querySelector("#login-form");
+const loginPanel = document.querySelector("#login-panel");
+const loginTitle = document.querySelector("#login-title");
 const registerForm = document.querySelector("#register-form");
 const registerPrompt = document.querySelector("#register-prompt");
 const addressSection = document.querySelector("#address-section");
@@ -15,6 +17,8 @@ const shelterListSection = document.querySelector("#shelter-list-section");
 const passwordSection = document.querySelector("#password-section");
 const passwordForm = document.querySelector("#password-form");
 const loggedUser = document.querySelector("#logged-user");
+const sessionToolbar = document.querySelector("#session-toolbar");
+const workspaceHeading = document.querySelector("#workspace-heading");
 let authToken = localStorage.getItem("hydrosysToken") ?? "";
 let currentUser = null;
 
@@ -28,6 +32,9 @@ function endSession() {
   currentUser = null;
   localStorage.removeItem("hydrosysToken");
   localStorage.removeItem("hydrosysUser");
+  loginPanel.classList.remove("d-none");
+  sessionToolbar.classList.add("d-none");
+  workspaceHeading.classList.add("d-none");
   loginForm.classList.remove("d-none");
   registerForm.classList.add("d-none");
   registerPrompt.classList.remove("d-none");
@@ -46,6 +53,9 @@ function startSession(user, token) {
   currentUser = user;
   localStorage.setItem("hydrosysToken", token);
   localStorage.setItem("hydrosysUser", JSON.stringify(user));
+  loginPanel.classList.add("d-none");
+  sessionToolbar.classList.remove("d-none");
+  workspaceHeading.classList.remove("d-none");
   loginForm.classList.add("d-none");
   registerForm.classList.add("d-none");
   registerPrompt.classList.add("d-none");
@@ -72,7 +82,7 @@ async function request(path, options = {}) {
     let detail = `Erro HTTP ${response.status}`;
     try {
       const body = await response.json();
-      detail = body.detail || body.message || body.error || detail;
+      detail = body.message || body.detail || body.error || detail;
     } catch {
       // Mantém a mensagem HTTP quando a resposta não contém JSON.
     }
@@ -92,6 +102,47 @@ function addCell(row, value) {
   cell.textContent = value ?? "-";
   row.append(cell);
   return cell;
+}
+
+function addStatusCell(row, isActive) {
+  const cell = document.createElement("td");
+  const status = document.createElement("span");
+  status.className = `status-pill ${isActive ? "is-active" : "is-inactive"}`;
+  status.textContent = isActive ? "Ativo" : "Inativo";
+  cell.append(status);
+  row.append(cell);
+}
+
+function addCapacityCell(row, occupiedValue, capacityValue) {
+  const cell = document.createElement("td");
+  const occupied = Number(occupiedValue);
+  const capacity = Number(capacityValue);
+  const values = document.createElement("div");
+  const value = document.createElement("strong");
+  const caption = document.createElement("span");
+  const track = document.createElement("div");
+  const fill = document.createElement("span");
+  const percentage = Number.isFinite(occupied) && Number.isFinite(capacity) && capacity > 0
+    ? Math.min(Math.max((occupied / capacity) * 100, 0), 100)
+    : 0;
+
+  values.className = "capacity-values";
+  value.textContent = `${Number.isFinite(occupied) ? occupied : "-"} / ${Number.isFinite(capacity) ? capacity : "-"}`;
+  caption.textContent = "ocupadas / capacidade";
+  values.append(value, caption);
+
+  track.className = "capacity-track";
+  track.setAttribute("role", "progressbar");
+  track.setAttribute("aria-label", "Ocupação do abrigo");
+  track.setAttribute("aria-valuemin", "0");
+  track.setAttribute("aria-valuemax", "100");
+  track.setAttribute("aria-valuenow", String(Math.round(percentage)));
+  fill.className = `capacity-fill${percentage >= 85 ? " is-near-capacity" : ""}`;
+  fill.style.width = `${percentage}%`;
+  track.append(fill);
+
+  cell.append(values, track);
+  row.append(cell);
 }
 
 async function loadAddresses(selectedId = "") {
@@ -125,8 +176,8 @@ async function loadShelters() {
     const row = document.createElement("tr");
     addCell(row, shelter.nome);
     addCell(row, shelter.bairro);
-    addCell(row, `${shelter.ocupacaoAtual} / ${shelter.capacidadeTotal}`);
-    addCell(row, shelter.ativo ? "Ativo" : "Inativo");
+    addCapacityCell(row, shelter.ocupacaoAtual, shelter.capacidadeTotal);
+    addStatusCell(row, shelter.ativo);
     addCell(row, shelter.enderecoBairro && shelter.enderecoRua
       ? `${shelter.enderecoBairro} — ${shelter.enderecoRua}`
       : "-");
@@ -172,7 +223,7 @@ async function authenticate(email, senha) {
     let detail = `Erro HTTP ${response.status}`;
     try {
       const body = await response.json();
-      detail = body.error || body.detail || detail;
+      detail = body.message || body.error || body.detail || detail;
     } catch {
       // Mantém a mensagem HTTP quando a resposta não contém JSON.
     }
@@ -199,16 +250,20 @@ loginForm.addEventListener("submit", async (event) => {
 });
 
 document.querySelector("#show-register").addEventListener("click", () => {
+  loginTitle.textContent = "Crie sua conta";
   loginForm.classList.add("d-none");
   registerPrompt.classList.add("d-none");
   registerForm.classList.remove("d-none");
+  document.querySelector("#register-name").focus();
 });
 
 document.querySelector("#cancel-register").addEventListener("click", () => {
   registerForm.reset();
+  loginTitle.textContent = "Entre na sua conta";
   registerForm.classList.add("d-none");
   registerPrompt.classList.remove("d-none");
   loginForm.classList.remove("d-none");
+  document.querySelector("#login-email").focus();
 });
 
 registerForm.addEventListener("submit", async (event) => {

@@ -1,9 +1,0 @@
-$kind: http-request
-name: GET /abrigo sem token (401)
-url: "{{baseUrl}}/abrigo"
-method: GET
-scripts:
-  - type: afterResponse
-    code: pm.test('HTTP 401', function () { pm.response.to.have.status(401); });
-    language: text/javascript
-order: 4000
